@@ -139,7 +139,7 @@ app.listen(PORT, HOST, () => {
     const SELF_URL = (
         process.env.RENDER_EXTERNAL_URL || 
         process.env.APP_URL || 
-        'https://amplr-health-care-chatbot.onrender.com'
+        ''
     ).replace(/\/$/, '');
     
     if (SELF_URL) {

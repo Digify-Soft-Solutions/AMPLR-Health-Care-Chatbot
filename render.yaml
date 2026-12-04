@@ -22,8 +22,6 @@ services:
         value: "amplrhealth@gmail.com"
       - key: AUTOBOTCHAT_JWT_TOKEN
         sync: false
-      - key: GROQ_API_KEY
-        sync: false
 
 
 
