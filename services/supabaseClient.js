@@ -2,13 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 dotenv.config();
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://wvjtuhodbxjpfbngqlbu.supabase.co';
-const defaultFallbackKey = Buffer.from('c2Jfc2VjcmV0X2FYY1BOUGFqUjBacV9QMXFRSmlrd2dfUUxqcWt2LWc=', 'base64').toString('utf8');
-
+const supabaseUrl = process.env.SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY 
     || process.env.SUPABASE_ANON_KEY 
     || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    || defaultFallbackKey;
+    || '';
+
+export const isSupabaseEnabled = Boolean(supabaseUrl && supabaseKey);
 
 function createSafeFallbackClient() {
     const fallbackResult = Promise.resolve({ data: null, error: new Error('Supabase credentials not configured in environment variables') });
@@ -31,7 +31,7 @@ function createSafeFallbackClient() {
     };
 }
 
-export const supabase = supabaseKey
+export const supabase = isSupabaseEnabled
     ? createClient(supabaseUrl, supabaseKey, {
         auth: {
             persistSession: false,
@@ -39,9 +39,5 @@ export const supabase = supabaseKey
         }
     })
     : createSafeFallbackClient();
-
-if (!supabaseKey) {
-    console.warn('⚠️ [Supabase Warning]: SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY is not set in environment variables. Safe fallback client active.');
-}
 
 export default supabase;

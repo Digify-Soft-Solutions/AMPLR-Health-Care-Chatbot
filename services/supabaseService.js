@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.js';
+import { supabase, isSupabaseEnabled } from './supabaseClient.js';
 import { DEFAULT_SERVICES, STAFF_POOL, getBookings, getLiveMessages, BOOKINGS, LIVE_WHATSAPP_MESSAGES, updateBookingStatus, deleteBooking } from '../data/mockDatabase.js';
 
 /**
@@ -8,6 +8,7 @@ import { DEFAULT_SERVICES, STAFF_POOL, getBookings, getLiveMessages, BOOKINGS, L
 
 // ── SERVICES ─────────────────────────────────────────────────────────────────
 export async function getServicesFromDB() {
+    if (!isSupabaseEnabled) return DEFAULT_SERVICES;
     try {
         const { data, error } = await supabase
             .from('services')
@@ -36,6 +37,7 @@ export async function getServicesFromDB() {
 }
 
 export async function updateServiceInDB(id, updatedFields) {
+    if (!isSupabaseEnabled) return { id, ...updatedFields };
     try {
         const dbPayload = {};
         if (updatedFields.name !== undefined) dbPayload.name = updatedFields.name;
@@ -73,6 +75,7 @@ export async function updateServiceInDB(id, updatedFields) {
 }
 
 export async function addServiceToDB(newService) {
+    if (!isSupabaseEnabled) return newService;
     try {
         const id = Date.now().toString();
         const dbPayload = {
@@ -114,6 +117,7 @@ export async function addServiceToDB(newService) {
 }
 
 export async function deleteServiceFromDB(id) {
+    if (!isSupabaseEnabled) return true;
     try {
         const { data, error } = await supabase
             .from('services')
@@ -132,6 +136,7 @@ export async function deleteServiceFromDB(id) {
 
 // ── STAFF ────────────────────────────────────────────────────────────────────
 export async function getStaffFromDB() {
+    if (!isSupabaseEnabled) return STAFF_POOL;
     try {
         const { data, error } = await supabase
             .from('staff')
@@ -148,6 +153,7 @@ export async function getStaffFromDB() {
 
 // ── INQUIRIES (WhatsApp live inbound messages - 1 Inquiry per User) ─────────
 export async function getInquiriesFromDB() {
+    if (!isSupabaseEnabled) return getLiveMessages();
     try {
         const { data, error } = await supabase
             .from('inquiries')
@@ -179,6 +185,7 @@ export async function getInquiriesFromDB() {
 }
 
 export async function addInquiryToDB(phone, userMessage, botReplyText, senderName = null) {
+    if (!isSupabaseEnabled) return null;
     try {
         const rawDigits = (phone || '').toString().replace(/\D/g, '');
         const cleanPhone = rawDigits.length === 10 ? '91' + rawDigits : (rawDigits || phone || '').toString();
@@ -239,6 +246,7 @@ export async function addInquiryToDB(phone, userMessage, botReplyText, senderNam
 
 // ── BOOKINGS (Patient Bookings Pipeline) ────────────────────────────────────
 export async function getBookingsFromDB() {
+    if (!isSupabaseEnabled) return getBookings();
     try {
         const { data, error } = await supabase
             .from('bookings')
@@ -296,6 +304,8 @@ export async function deleteBookingFromDB(id) {
         deleteBooking(id);
     } catch (e) {}
 
+    if (!isSupabaseEnabled) return true;
+
     try {
         const { error } = await supabase
             .from('bookings')
@@ -310,6 +320,7 @@ export async function deleteBookingFromDB(id) {
 }
 
 export async function addBookingToDB(bookingData) {
+    if (!isSupabaseEnabled) return null;
     try {
         const prefixMap = { '1': 'NS', '2': 'CT', '3': 'PH', '4': 'LB', '5': 'EC' };
         const prefix = prefixMap[bookingData.serviceId] || 'BK';
@@ -367,6 +378,8 @@ export async function updateBookingInDB(id, newStatus, staffId = null) {
     try {
         localUpdated = updateBookingStatus(id, newStatus, staffId);
     } catch (e) {}
+
+    if (!isSupabaseEnabled) return localUpdated;
 
     try {
         const updatePayload = {};

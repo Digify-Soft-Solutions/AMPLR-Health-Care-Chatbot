@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { supabase } from '../services/supabaseClient.js';
+import { supabase, isSupabaseEnabled } from '../services/supabaseClient.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -263,7 +263,7 @@ export function addLiveWhatsAppMessage(phone, userMessage, botReplyText, display
     saveDB();
 
     // Async sync to Supabase inquiries table (Strict 1 Inquiry per User/Phone)
-    (async () => {
+    if (isSupabaseEnabled) (async () => {
         try {
             const { data: existing, error: findError } = await supabase
                 .from('inquiries')
@@ -331,7 +331,7 @@ export function addBooking(bookingData) {
     saveDB();
 
     // Async sync to Supabase bookings table
-    supabase.from('bookings').insert([{
+    if (isSupabaseEnabled) supabase.from('bookings').insert([{
         id: newBooking.id,
         patient_name: newBooking.patientName || newBooking.name || 'WhatsApp Patient',
         patient_phone: newBooking.phone || newBooking.patientPhone,
@@ -369,13 +369,15 @@ export function updateBookingStatus(id, newStatus, staffId = null) {
         saveDB();
 
         // Async sync update to Supabase
-        const updatePayload = {};
-        if (newStatus) updatePayload.status = newStatus;
-        if (booking.assignedStaff) updatePayload.assigned_staff = booking.assignedStaff;
+        if (isSupabaseEnabled) {
+            const updatePayload = {};
+            if (newStatus) updatePayload.status = newStatus;
+            if (booking.assignedStaff) updatePayload.assigned_staff = booking.assignedStaff;
 
-        supabase.from('bookings').update(updatePayload).eq('id', id).then(({ error }) => {
-            if (error) console.warn('[Supabase Booking Update]:', error.message);
-        }).catch(e => {});
+            supabase.from('bookings').update(updatePayload).eq('id', id).then(({ error }) => {
+                if (error) console.warn('[Supabase Booking Update]:', error.message);
+            }).catch(e => {});
+        }
 
         return booking;
     }
